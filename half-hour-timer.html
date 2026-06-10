@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POPO นับเวลาให้นะจ๊ะ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef3ff;
+      --panel: rgba(255, 255, 255, 0.92);
+      --border: #d5def0;
+      --text: #102033;
+      --muted: #667791;
+      --primary: #2357d1;
+      --primary-soft: #e0ebff;
+      --danger: #cf3f58;
+      --danger-soft: #ffe9ee;
+      --shadow: 0 24px 60px rgba(16, 32, 51, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(35, 87, 209, 0.10), transparent 36%),
+        radial-gradient(circle at top right, rgba(207, 63, 88, 0.08), transparent 30%),
+        linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    .app {
+      width: min(100%, 960px);
+      margin: 0 auto;
+      padding: 18px 14px 28px;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(35, 87, 209, 0.12), transparent 70%);
+      pointer-events: none;
+      transform: translate(-30%, -35%);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.4vw, 2rem);
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+
+    .timer-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .timer-form input,
+    .timer-form button,
+    .delete-button,
+    .edit-button,
+    .reset-button {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font: inherit;
+    }
+
+    .timer-form input {
+      min-width: 0;
+      padding: 10px 12px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .timer-form input:focus,
+    .timer-form button:focus,
+    .delete-button:focus {
+      outline: 3px solid rgba(42, 109, 244, 0.18);
+      outline-offset: 2px;
+    }
+
+    .timer-form button {
+      padding: 10px 14px;
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .empty-state {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .timer-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .timer-card {
+      border: 1px solid rgba(213, 222, 240, 0.95);
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 251, 255, 0.96));
+      box-shadow: 0 10px 24px rgba(16, 32, 51, 0.05);
+    }
+
+    .timer-card.expired {
+      border-color: #ffd0d8;
+      background: #fff7f8;
+    }
+
+    .timer-header,
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer-header {
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .timer-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .timer-name {
+      margin: 0;
+      font-size: 1rem;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    .remaining-time {
+      flex: 0 0 auto;
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .timer-card.expired .remaining-time {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .timer-meta {
+      color: var(--muted);
+      margin-top: 0;
+      flex-wrap: wrap;
+      font-size: 0.92rem;
+    }
+
+    .delete-button {
+      padding: 7px 10px;
+      background: #fff;
+      color: var(--danger);
+      border-color: #ffc4cd;
+      cursor: pointer;
+    }
+
+    .edit-button {
+      padding: 7px 10px;
+      background: #fff;
+      color: var(--primary);
+      border-color: #cddcff;
+      cursor: pointer;
+    }
+
+    .reset-button {
+      padding: 7px 10px;
+      background: #fff;
+      color: #7a4bd8;
+      border-color: #d8cbff;
+      cursor: pointer;
+    }
+
+    .timer-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .edit-panel {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .edit-panel[hidden] {
+      display: none;
+    }
+
+    .edit-panel input {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+    }
+
+    .edit-panel-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .save-button,
+    .cancel-button {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font: inherit;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .save-button {
+      color: #fff;
+      border-color: var(--primary);
+      background: var(--primary);
+    }
+
+    .cancel-button {
+      color: var(--muted);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      .panel {
+        padding: 14px;
+      }
+
+      .timer-form {
+        grid-template-columns: 1fr;
+      }
+
+      .timer-header,
+      .timer-meta {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .delete-button,
+      .timer-form button {
+        width: 100%;
+      }
+
+      .timer-header {
+        align-items: flex-start;
+      }
+
+      .timer-title-group {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .remaining-time {
+        align-self: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <h1>POPO นับเวลา</h1>
+      <p class="subtitle">พิมพ์ชื่อลงปาย กำหนดนาที แล้วกด Add จับเวลา</p>
+
+      <form id="timer-form" class="timer-form">
+        <label class="sr-only" for="location-input">ชื่อสถานที่หรือรายการ</label>
+        <input id="location-input" name="location" type="text" placeholder=". . . . ." maxlength="80" required>
+        <label class="sr-only" for="minutes-input">จำนวนนาที</label>
+        <input id="minutes-input" name="minutes" type="number" min="1" max="1440" step="1" value="30" required>
+        <button type="submit">Add</button>
+      </form>
+
+      <p id="empty-state" class="empty-state">ยังไม่มีรายการที่กำลังจับเวลา</p>
+      <div id="timer-list" class="timer-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <template id="timer-template">
+    <article class="timer-card">
+      <div class="timer-header">
+        <div class="timer-title-group">
+          <h2 class="timer-name"></h2>
+          <span class="remaining-time"></span>
+        </div>
+        <div class="timer-actions">
+          <button type="button" class="edit-button" aria-label="แก้เวลา">แก้เวลา</button>
+          <button type="button" class="reset-button" aria-label="รีเซ็ตเวลา">Reset</button>
+          <button type="button" class="delete-button" aria-label="ลบรายการ">ลบ</button>
+        </div>
+      </div>
+      <form class="edit-panel" hidden>
+        <label class="sr-only">จำนวนนาทีใหม่</label>
+        <input class="edit-minutes-input" type="number" min="1" max="1440" step="1">
+        <div class="edit-panel-actions">
+          <button type="submit" class="save-button">บันทึก</button>
+          <button type="button" class="cancel-button">ยกเลิก</button>
+        </div>
+      </form>
+    </article>
+  </template>
+
+  <script>
+    const STORAGE_KEY = "half-hour-timers";
+
+    const form = document.getElementById("timer-form");
+    const input = document.getElementById("location-input");
+    const minutesInput = document.getElementById("minutes-input");
+    const timerList = document.getElementById("timer-list");
+    const emptyState = document.getElementById("empty-state");
+    const template = document.getElementById("timer-template");
+
+    let timers = loadTimers();
+    let refreshHandle = null;
+    let editingTimerId = null;
+    let editingMinutesDraft = null;
+
+    function startAutoRefresh() {
+      if (refreshHandle !== null) {
+        return;
+      }
+
+      refreshHandle = setInterval(renderTimers, 1000);
+    }
+
+    function loadTimers() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return [];
+      }
+
+      let parsed;
+
+      try {
+        parsed = JSON.parse(raw);
+      } catch (error) {
+        console.error("Failed to parse saved timers.", error);
+        return [];
+      }
+
+      if (!Array.isArray(parsed)) {
+        console.error("Saved timers are not in the expected array format.");
+        return [];
+      }
+
+      return parsed
+        .map(normalizeTimer)
+        .filter(isValidTimer);
+    }
+
+    function normalizeTimer(timer) {
+      if (!timer || typeof timer !== "object") {
+        return null;
+      }
+
+      const originalDurationMs = typeof timer.originalDurationMs === "number" && timer.originalDurationMs > 0
+        ? timer.originalDurationMs
+        : timer.durationMs;
+
+      return {
+        ...timer,
+        originalDurationMs
+      };
+    }
+
+    function isValidTimer(timer) {
+      return timer
+        && typeof timer.id === "string"
+        && typeof timer.name === "string"
+        && typeof timer.createdAt === "number"
+        && typeof timer.endsAt === "number"
+        && typeof timer.durationMs === "number"
+        && typeof timer.originalDurationMs === "number"
+        && timer.durationMs > 0;
+    }
+
+    function saveTimers() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(timers));
+    }
+
+    function createTimerId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+
+      return `timer-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function addTimer(name, durationMinutes) {
+      const now = Date.now();
+      const durationMs = durationMinutes * 60 * 1000;
+
+      timers.unshift({
+        id: createTimerId(),
+        name,
+        createdAt: now,
+        endsAt: now + durationMs,
+        durationMs,
+        originalDurationMs: durationMs
+      });
+
+      saveTimers();
+      renderTimers();
+    }
+
+    function deleteTimer(id) {
+      timers = timers.filter((timer) => timer.id !== id);
+      saveTimers();
+      renderTimers();
+    }
+
+    function updateTimerDuration(id, durationMinutes) {
+      const timer = timers.find((item) => item.id === id);
+
+      if (!timer) {
+        return;
+      }
+
+      timer.durationMs = durationMinutes * 60 * 1000;
+      timer.endsAt = Date.now() + timer.durationMs;
+      editingTimerId = null;
+      editingMinutesDraft = null;
+      saveTimers();
+      renderTimers();
+    }
+
+    function resetTimer(id) {
+      const timer = timers.find((item) => item.id === id);
+
+      if (!timer) {
+        return;
+      }
+
+      timer.endsAt = Date.now() + timer.originalDurationMs;
+      editingTimerId = null;
+      editingMinutesDraft = null;
+      saveTimers();
+      renderTimers();
+    }
+
+    function formatRemaining(ms) {
+      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function restoreEditingFocus(selectionState) {
+      if (!selectionState || editingTimerId === null) {
+        return;
+      }
+
+      requestAnimationFrame(() => {
+        const activeEditPanel = timerList.querySelector(`.edit-panel[data-id="${editingTimerId}"]`);
+        const activeInput = activeEditPanel ? activeEditPanel.querySelector(".edit-minutes-input") : null;
+
+        if (!activeInput) {
+          return;
+        }
+
+        activeInput.focus();
+
+        if (selectionState.start !== null && selectionState.end !== null) {
+          activeInput.setSelectionRange(selectionState.start, selectionState.end, selectionState.direction);
+        }
+      });
+    }
+
+    function renderTimers() {
+      const activeElement = document.activeElement;
+      const focusedEditInput = activeElement && activeElement.classList && activeElement.classList.contains("edit-minutes-input")
+        ? activeElement
+        : null;
+      const selectionState = focusedEditInput
+        ? {
+            start: focusedEditInput.selectionStart,
+            end: focusedEditInput.selectionEnd,
+            direction: focusedEditInput.selectionDirection
+          }
+        : null;
+
+      timerList.replaceChildren();
+
+      if (timers.length === 0) {
+        emptyState.hidden = false;
+        return;
+      }
+
+      emptyState.hidden = true;
+
+      timers
+        .slice()
+        .sort((a, b) => a.endsAt - b.endsAt)
+        .forEach((timer) => {
+          const card = template.content.firstElementChild.cloneNode(true);
+          const remainingMs = timer.endsAt - Date.now();
+          const isExpired = remainingMs <= 0;
+          const durationMinutes = Math.round(timer.durationMs / 60000);
+          const editPanel = card.querySelector(".edit-panel");
+          const editMinutesInput = card.querySelector(".edit-minutes-input");
+
+          card.classList.toggle("expired", isExpired);
+          card.querySelector(".timer-name").textContent = timer.name;
+          card.querySelector(".remaining-time").textContent = isExpired
+            ? "00:00"
+            : formatRemaining(remainingMs);
+          card.querySelector(".remaining-time").title = `เหลือเวลา ${durationMinutes} นาที`;
+
+          const editButton = card.querySelector(".edit-button");
+          const resetButton = card.querySelector(".reset-button");
+          const deleteButton = card.querySelector(".delete-button");
+          const cancelButton = card.querySelector(".cancel-button");
+          editMinutesInput.value = timer.id === editingTimerId
+            ? String(editingMinutesDraft ?? durationMinutes)
+            : String(durationMinutes);
+          editButton.dataset.id = timer.id;
+          editButton.hidden = isExpired;
+          resetButton.dataset.id = timer.id;
+          deleteButton.dataset.id = timer.id;
+          editPanel.dataset.id = timer.id;
+          editPanel.hidden = timer.id !== editingTimerId;
+          cancelButton.dataset.id = timer.id;
+          timerList.appendChild(card);
+        });
+
+      restoreEditingFocus(selectionState);
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = input.value.trim();
+      const durationMinutes = Number(minutesInput.value);
+
+      if (!name || !Number.isFinite(durationMinutes) || durationMinutes < 1) {
+        input.focus();
+        return;
+      }
+
+      addTimer(name, durationMinutes);
+      form.reset();
+      minutesInput.value = "30";
+      input.focus();
+    });
+
+    timerList.addEventListener("click", (event) => {
+      const editButton = event.target.closest(".edit-button");
+      if (editButton) {
+        const card = editButton.closest(".timer-card");
+        const timer = timers.find((item) => item.id === editButton.dataset.id);
+
+        if (!timer) {
+          return;
+        }
+
+        const remainingMs = Math.max(0, timer.endsAt - Date.now());
+
+        editingTimerId = editButton.dataset.id;
+        editingMinutesDraft = Math.max(1, Math.ceil(remainingMs / 60000));
+        renderTimers();
+        const activeCard = timerList.querySelector(`.timer-card .edit-panel[data-id="${editingTimerId}"]`);
+        const activeInput = activeCard ? activeCard.querySelector(".edit-minutes-input") : null;
+        if (activeInput) {
+          activeInput.focus();
+          activeInput.select();
+        }
+        return;
+      }
+
+      const cancelButton = event.target.closest(".cancel-button");
+      if (cancelButton) {
+        editingTimerId = null;
+        editingMinutesDraft = null;
+        renderTimers();
+        return;
+      }
+
+      const resetButton = event.target.closest(".reset-button");
+      if (resetButton) {
+        resetTimer(resetButton.dataset.id);
+        return;
+      }
+
+      const deleteButton = event.target.closest(".delete-button");
+      if (!deleteButton) {
+        return;
+      }
+
+      deleteTimer(deleteButton.dataset.id);
+    });
+
+    timerList.addEventListener("submit", (event) => {
+      const editPanel = event.target.closest(".edit-panel");
+      if (!editPanel) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const minutesText = editPanel.querySelector(".edit-minutes-input").value;
+      const newMinutes = Number(minutesText);
+
+      if (!Number.isFinite(newMinutes) || newMinutes < 1) {
+        editPanel.querySelector(".edit-minutes-input").focus();
+        return;
+      }
+
+      updateTimerDuration(editPanel.dataset.id, newMinutes);
+    });
+
+    timerList.addEventListener("input", (event) => {
+      const inputElement = event.target.closest(".edit-minutes-input");
+
+      if (!inputElement) {
+        return;
+      }
+
+      const nextValue = Number(inputElement.value);
+      if (Number.isFinite(nextValue) && nextValue >= 1) {
+        editingMinutesDraft = nextValue;
+      }
+    });
+
+    renderTimers();
+    startAutoRefresh();
+  </script>
+</body>
+</html>
